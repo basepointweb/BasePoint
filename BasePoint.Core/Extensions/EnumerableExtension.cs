@@ -1,5 +1,6 @@
 ﻿using BasePoint.Core.Shared;
 using System.Linq.Expressions;
+using System.Reflection;
 
 namespace BasePoint.Core.Extensions
 {
@@ -60,25 +61,31 @@ namespace BasePoint.Core.Extensions
 
         public static bool HasDuplicates<T, TKey>(this IEnumerable<T> source, params Expression<Func<T, TKey>>[] keySelectors)
         {
-            var uniqueKeys = new HashSet<string>();
+            return source.GetDuplicates(keySelectors).Any();
+        }
+
+        public static IEnumerable<T> GetDuplicates<T, TKey>(this IEnumerable<T> source, params Expression<Func<T, TKey>>[] keySelectors)
+        {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            if (keySelectors == null || keySelectors.Length == 0) throw new ArgumentException("At least one key selector must be provided.", nameof(keySelectors));
+
+            var seenKeys = new HashSet<string>();
+            var duplicates = new List<T>();
+
+            var compiledSelectors = keySelectors.Select(s => s.Compile()).ToArray();
 
             foreach (var item in source)
             {
-                var keyValues = keySelectors.Select(selector =>
-                {
-                    var compiledSelector = selector.Compile();
-                    return compiledSelector(item);
-                });
-
+                var keyValues = compiledSelectors.Select(selector => selector(item));
                 var compositeKey = string.Join("|", keyValues);
 
-                if (!uniqueKeys.Add(compositeKey))
+                if (!seenKeys.Add(compositeKey))
                 {
-                    return true;
+                    duplicates.Add(item);
                 }
             }
 
-            return false;
+            return duplicates;
         }
 
         public static IEnumerable<TResult> SafeSelect<TSource, TResult>(this IEnumerable<TSource> source, Func<TSource, TResult> selector)
@@ -121,23 +128,40 @@ namespace BasePoint.Core.Extensions
             return source.Where(item => !valueSet.Contains(propertySelector(item)));
         }
 
-        public static void RoundProperty<T>(this IEnumerable<T> source, Expression<Func<T, decimal>> propertyExpression, int decimals = 2)
+        public static void RoundProperty<T>(
+            this IEnumerable<T> source,
+            Expression<Func<T, decimal>> propertyExpression,
+            int decimals = 2)
         {
-            ArgumentNullException.ThrowIfNull(source, nameof(source));
-            ArgumentNullException.ThrowIfNull(propertyExpression, nameof(propertyExpression));
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            if (propertyExpression == null) throw new ArgumentNullException(nameof(propertyExpression));
 
-            if (!(propertyExpression.Body is MemberExpression memberExpression))
-                throw new ArgumentException("The expression must reference a property.");
+            if (propertyExpression.Body is not MemberExpression memberExpr)
+                throw new ArgumentException("A expressão deve referenciar uma propriedade.", nameof(propertyExpression));
 
-            var propertyInfo = memberExpression.Member as System.Reflection.PropertyInfo;
-            if (propertyInfo == null || !propertyInfo.CanWrite)
-                throw new InvalidOperationException("The property must be of type decimal and have a public setter.");
+            if (memberExpr.Member is not PropertyInfo propertyInfo)
+                throw new ArgumentException("A expressão deve referenciar uma propriedade válida.", nameof(propertyExpression));
+
+            if (!propertyInfo.CanWrite)
+                throw new InvalidOperationException("A propriedade deve ter setter público.");
+
+            var getter = propertyExpression.Compile();
+
+            var paramTarget = Expression.Parameter(typeof(T), "target");
+            var paramValue = Expression.Parameter(typeof(decimal), "value");
+
+            var setterCall = Expression.Call(
+                paramTarget,
+                propertyInfo.GetSetMethod(),
+                paramValue);
+
+            var setter = Expression.Lambda<Action<T, decimal>>(setterCall, paramTarget, paramValue).Compile();
 
             foreach (var item in source)
             {
-                var originalValue = (decimal)propertyInfo.GetValue(item);
+                var originalValue = getter(item);
                 var roundedValue = Math.Round(originalValue, decimals);
-                propertyInfo.SetValue(item, roundedValue);
+                setter(item, roundedValue);
             }
         }
 

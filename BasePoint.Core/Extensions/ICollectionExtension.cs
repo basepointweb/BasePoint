@@ -5,6 +5,11 @@ namespace BasePoint.Core.Extensions
 {
     public static class ICollectionExtension
     {
+        public static void SafeAdd<T>(this ICollection<T> source, T objectToAdd)
+        {
+            if ((source != null) && (objectToAdd != null))
+                source.Add(objectToAdd);
+        }
 
         public static void AddIfNotExists<T, TKey1, TKey2>(
         this ICollection<T> source,
