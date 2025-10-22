@@ -11,20 +11,13 @@ namespace BasePoint.Core.Extensions
                 source.Add(objectToAdd);
         }
 
-        public static void AddIfNotExists<T, TKey1, TKey2>(
-        this ICollection<T> source,
-        T newItem,
-        string errorMessageToThrowIfExists,
-        params Expression<Func<T, object>>[] propertySelectors)
+        public static void AddIf<T>(
+            this ICollection<T> source,
+            T newItem,
+            Func<T, bool> predicate)
         {
-        }
-
-        public static void AddIfNotExists<T, TKey1, TKey2, TKey3>(
-        this ICollection<T> source,
-        T newItem,
-        string errorMessageToThrowIfExists,
-        params Expression<Func<T, object>>[] propertySelectors)
-        {
+            if (predicate(newItem))
+                source.Add(newItem);
         }
 
         public static void AddIfNotExists<T, TKey1>(

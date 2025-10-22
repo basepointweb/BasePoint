@@ -44,6 +44,22 @@ namespace BasePoint.Core.Extensions
                 action(element);
         }
 
+        public static void ForEachWhen<T>(
+            this IEnumerable<T> source,
+            Func<T, bool> predicate,
+            Action<T> action)
+        {
+            ArgumentNullException.ThrowIfNull(source, nameof(source));
+            ArgumentNullException.ThrowIfNull(predicate, nameof(predicate));
+            ArgumentNullException.ThrowIfNull(action, nameof(action));
+
+            foreach (var item in source)
+            {
+                if (predicate(item))
+                    action(item);
+            }
+        }
+
         public static bool IsNullOrEmpty<T>(this IEnumerable<T> collection)
         {
             return collection == null || !collection.Any();
@@ -105,12 +121,94 @@ namespace BasePoint.Core.Extensions
 
         public static IEnumerable<T> WhereIn<T, TKey>(this IEnumerable<T> source, Func<T, TKey> propertySelector, IEnumerable<TKey> values)
         {
-
             if (source == null || propertySelector == null || values == null)
                 return Enumerable.Empty<T>();
 
             HashSet<TKey> valueSet = new HashSet<TKey>(values);
             return source.Where(item => valueSet.Contains(propertySelector(item)));
+        }
+
+        private static bool IsInRange<TKey>(TKey value, TKey start, TKey end)
+        where TKey : IComparable<TKey>
+        {
+            if (value == null)
+                return false;
+
+            return value.CompareTo(start) >= 0 && value.CompareTo(end) <= 0;
+        }
+
+        public static IEnumerable<T> WhereIsEmpty<T>(this IEnumerable<T> source, Func<T, string> propertySelector)
+        {
+            if (source == null || propertySelector == null)
+                return Enumerable.Empty<T>();
+
+            return source.Where(item =>
+            {
+                var value = propertySelector(item);
+                return string.IsNullOrWhiteSpace(value);
+            });
+        }
+
+        public static IEnumerable<T> WhereIsZero<T>(this IEnumerable<T> source, Func<T, decimal> propertySelector)
+        {
+            if (source == null || propertySelector == null)
+                return Enumerable.Empty<T>();
+
+            return source.Where(item =>
+            {
+                var value = propertySelector(item);
+                return value == decimal.Zero;
+            });
+        }
+
+        public static IEnumerable<T> WhereGte<T>(this IEnumerable<T> source, Func<T, decimal> propertySelector, decimal comparativeValue)
+        {
+            if (source == null || propertySelector == null)
+                return Enumerable.Empty<T>();
+
+            return source.Where(item =>
+            {
+                var value = propertySelector(item);
+                return value >= comparativeValue;
+            });
+        }
+
+        public static IEnumerable<T> WhereLte<T>(this IEnumerable<T> source, Func<T, decimal> propertySelector, decimal comparativeValue)
+        {
+            if (source == null || propertySelector == null)
+                return Enumerable.Empty<T>();
+
+            return source.Where(item =>
+            {
+                var value = propertySelector(item);
+                return value <= comparativeValue;
+            });
+        }
+
+        public static IEnumerable<T> WhereInRange<T, TKey>(
+            this IEnumerable<T> source,
+            Func<T, TKey> selector,
+            TKey start,
+            TKey end)
+            where TKey : IComparable<TKey>
+        {
+            if (source == null || selector == null)
+                return Enumerable.Empty<T>();
+
+            return source.Where(x => IsInRange(selector(x), start, end));
+        }
+
+        public static IEnumerable<T> WhereNotInRange<T, TKey>(
+            this IEnumerable<T> source,
+            Func<T, TKey> selector,
+            TKey start,
+            TKey end)
+            where TKey : IComparable<TKey>
+        {
+            if (source == null || selector == null)
+                return Enumerable.Empty<T>();
+
+            return source.Where(x => !IsInRange(selector(x), start, end));
         }
 
         public static IEnumerable<T> WhereNotIn<T, TKey>(this IEnumerable<T> source, Func<T, TKey> propertySelector, params TKey[] values)

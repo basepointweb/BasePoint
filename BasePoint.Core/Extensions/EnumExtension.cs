@@ -73,5 +73,20 @@ namespace BasePoint.Core.Extensions
 
             return values[currentIndex - Constants.QuantityOne];
         }
+
+        public static TEnum ToEnum<TEnum>(this string value)
+    where TEnum : struct, Enum
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                throw new ArgumentNullException(nameof(value));
+
+            if (int.TryParse(value, out int intValue))
+                return (TEnum)Enum.ToObject(typeof(TEnum), intValue);
+
+            if (Enum.TryParse<TEnum>(value, ignoreCase: true, out var enumValue))
+                return enumValue;
+
+            throw new ArgumentException($"'{value}' is nota a valid value for the enum {typeof(TEnum).Name}.");
+        }
     }
 }
