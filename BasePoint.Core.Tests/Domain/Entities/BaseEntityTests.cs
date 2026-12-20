@@ -510,5 +510,94 @@ namespace BasePoint.Core.Tests.Domain.Entities
             //Assert           
             propertiesToPersist.Should().ContainEquivalentOf(new KeyValuePair<string, object>("SampleName", "Updated Name"));
         }
+
+        [Fact]
+        public void GetPropertiesToPersist_NullPropertyReceivesValue_ReturnsProperty()
+        {
+            //Arrange
+            var childClass = new ChildClassTest();
+
+            childClass.SetStateAsUnchanged();
+
+            childClass.SampleName = "Updated Name";
+
+            childClass.SetStateAsUpdated();
+
+            //Act
+            var propertiesToPersist = childClass.GetPropertiesToPersist();
+
+            //Assert
+            propertiesToPersist.Should().Contain("SampleName", "Updated Name");
+        }
+
+        [Fact]
+        public void GetPropertiesToPersist_PropertyReceivesNull_ReturnsProperty()
+        {
+            //Arrange
+            var childClass = new ChildClassTest() { SampleName = "Name Test" };
+
+            childClass.SetStateAsUnchanged();
+
+            childClass.SampleName = null;
+
+            childClass.SetStateAsUpdated();
+
+            //Act
+            var propertiesToPersist = childClass.GetPropertiesToPersist();
+
+            //Assert
+            propertiesToPersist.Should().Contain("SampleName", null);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void GetPropertiesToPersist_ReferenceReplacedByUnchangedEntity_ReturnsProperty(bool hadPreviousReference)
+        {
+            //Arrange
+            var agregatedRoot = new AgregatedRoot()
+            {
+                ChildClassLevel2 = hadPreviousReference ? new ChildClassLevel2() : null
+            };
+            var anotherReference = new ChildClassLevel2();
+
+            agregatedRoot.SetStateAsUnchanged();
+            anotherReference.SetStateAsUnchanged();
+
+            agregatedRoot.ChildClassLevel2 = anotherReference;
+
+            agregatedRoot.SetStateAsUpdated();
+
+            //Act
+            var propertiesToPersist = agregatedRoot.GetPropertiesToPersist();
+
+            //Assert
+            propertiesToPersist.Should().Contain("ChildClassLevel2", anotherReference);
+        }
+
+        [Fact]
+        public void GetPropertiesToPersist_OnlyOnePropertyChanged_DoesNotReturnUnchangedOnes()
+        {
+            //Arrange
+            var agregatedRoot = new AgregatedRoot()
+            {
+                SampleName = "Name Test",
+                ChildClassLevel2 = new ChildClassLevel2()
+            };
+
+            agregatedRoot.AddChildItem(new ChildClassListItem());
+
+            agregatedRoot.SetStateAsUnchanged();
+
+            agregatedRoot.SampleName = "Updated Name";
+
+            agregatedRoot.SetStateAsUpdated();
+
+            //Act
+            var propertiesToPersist = agregatedRoot.GetPropertiesToPersist();
+
+            //Assert
+            propertiesToPersist.Keys.Should().BeEquivalentTo("SampleName", "LastUpdateDate");
+        }
     }
 }

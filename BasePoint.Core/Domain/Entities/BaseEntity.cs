@@ -135,7 +135,9 @@ namespace BasePoint.Core.Domain.Entities
             var entityProperty = propertyNewValue as IBaseEntity;
 
             if (entityProperty is not null)
-                return entityProperty.State == EntityState.Updated;
+                return entityProperty.State == EntityState.Updated ||
+                    propertyOldValue is not IBaseEntity oldEntityProperty ||
+                    oldEntityProperty.Id != entityProperty.Id;
             else
                 return ((((propertyOldValue == null) && (propertyNewValue != null)) ||
                             ((propertyOldValue != null) && (propertyNewValue == null))) ||
@@ -165,17 +167,24 @@ namespace BasePoint.Core.Domain.Entities
 
             foreach (var property in properties)
             {
-                if (PersistedValues.ContainsKey(property.Name))
-                {
-                    var oldPropertyValue = PersistedValues[property.Name];
-                    var currentValue = property.GetValue(this, null);
+                if (IsEntityListType(property.PropertyType)) // items are persisted by their own commands
+                    continue;
 
-                    if (PropertyIsUpdated(oldPropertyValue, currentValue))
-                        updatedProperties[property.Name] = currentValue;
-                }
+                // properties that were null when loaded are not in PersistedValues, so the old value is null
+                PersistedValues.TryGetValue(property.Name, out var oldPropertyValue);
+
+                var currentValue = property.GetValue(this, null);
+
+                if (PropertyIsUpdated(oldPropertyValue, currentValue))
+                    updatedProperties[property.Name] = currentValue;
             }
 
             return updatedProperties;
+        }
+
+        private static bool IsEntityListType(Type type)
+        {
+            return type.Name.Contains("EntityList");
         }
 
         protected virtual Dictionary<string, object> GetInsertableProperties()

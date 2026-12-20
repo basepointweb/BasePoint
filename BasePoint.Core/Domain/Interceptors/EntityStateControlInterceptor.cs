@@ -6,6 +6,7 @@ using BasePoint.Core.Extensions;
 using BasePoint.Core.Shared;
 using LinFu.DynamicProxy;
 using System.Collections;
+using System.Reflection;
 
 namespace BasePoint.Core.Domain.Interceptors
 {
@@ -43,7 +44,7 @@ namespace BasePoint.Core.Domain.Interceptors
                 }
             }
 
-            return info.TargetMethod.Invoke(_entity, info.Arguments);
+            return info.TargetMethod.Invoke(_entity, BindingFlags.DoNotWrapExceptions, null, info.Arguments, null);
         }
 
         private void UpdateParentState(IBaseEntity entity)
