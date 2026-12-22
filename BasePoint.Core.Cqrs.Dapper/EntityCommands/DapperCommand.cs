@@ -13,7 +13,7 @@ using static Dapper.SqlMapper;
 
 namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
 {
-    public class DapperCommand<Entity> : IEntityCommand where Entity : IBaseEntity
+    public class DapperCommand<Entity> : IEntityCommand, ITransactionalCommand where Entity : IBaseEntity
     {
         protected class EntityTableMapping
         {
@@ -40,6 +40,7 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
 
         protected readonly Dictionary<string, EntityTableMapping> _entityTableTypeMappings;
         public IBaseEntity AffectedEntity { get; }
+        public IDbTransaction Transaction { get; set; }
         public DapperCommand(IDbConnection connection, Entity affectedEntity)
         {
             _connection = connection;
@@ -57,7 +58,7 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
 
                 foreach (var commandDefinition in CommandDefinitions)
                 {
-                    await _connection.ExecuteAsync(commandDefinition);
+                    await _connection.ExecuteAsync(InTransaction(commandDefinition));
                 }
 
                 sucess = true;
@@ -68,6 +69,21 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
             }
 
             return sucess;
+        }
+
+        private CommandDefinition InTransaction(CommandDefinition command)
+        {
+            if (Transaction is null)
+                return command;
+
+            return new CommandDefinition(
+                command.CommandText,
+                command.Parameters,
+                Transaction,
+                command.CommandTimeout,
+                command.CommandType,
+                command.Flags,
+                command.CancellationToken);
         }
 
         protected EntityTableMapping AddTypeMapping(string typeName, DapperTableDefinition tableDefinition)

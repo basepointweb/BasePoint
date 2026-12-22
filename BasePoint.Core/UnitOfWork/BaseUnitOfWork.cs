@@ -55,7 +55,10 @@ namespace BasePoint.Core.UnitOfWork
                     sucess = await command.ExecuteAsync();
 
                     if (!sucess)
+                    {
+                        result = new UnitOfWorkResult(false, "Error to saving changes: a command was not executed.");
                         break;
+                    }
                 }
             }
             catch (Exception ex)
