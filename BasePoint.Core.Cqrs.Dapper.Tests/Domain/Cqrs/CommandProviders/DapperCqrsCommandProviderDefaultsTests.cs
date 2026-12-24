@@ -30,6 +30,10 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.Domain.Cqrs.CommandProviders
             public Task<DapperTestEntity> First(string sqlWhere, object parameters) => QueryFirstAsync(sqlWhere, parameters);
 
             public Task<IList<DapperTestEntity>> List(string sqlWhere, object parameters = null) => QueryListAsync(sqlWhere, parameters);
+
+            public Task<bool> IsReferenced(Guid id, params (string, string)[] references) => IsReferencedAsync(id, references);
+
+            public Task<int> CountBy(string tableName, string columnName, Guid id) => CountByAsync(tableName, columnName, id);
         }
 
         private class OverridingProvider : TestProvider
@@ -169,6 +173,67 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.Domain.Cqrs.CommandProviders
         public async Task ExistsAsync_PropertyIsNotInTheTable_Throws(string propertyName)
         {
             var act = () => _provider.ExistsAsync(propertyName, "x");
+
+            await act.Should().ThrowAsync<ArgumentException>();
+        }
+
+        [Fact]
+        public async Task GetByIds_Always_ReturnsOnlyTheExistingOnes()
+        {
+            var first = await Add("001", "First");
+            await Add("002", "Second");
+            var third = await Add("003", "Third");
+
+            var found = await _provider.GetByIds([first.Id, third.Id, first.Id, Guid.NewGuid()]);
+
+            found.Select(e => e.Code).Should().BeEquivalentTo("001", "003");
+        }
+
+        [Fact]
+        public async Task GetByIds_NoIds_DoesNotQuery()
+        {
+            var provider = new OverridingProvider(_connection);
+
+            (await provider.GetByIds([])).Should().BeEmpty();
+
+            provider.LastSql.Should().BeNull();
+        }
+
+        [Fact]
+        public async Task IsReferencedAsync_Always_LooksInEveryColumn()
+        {
+            var id = Guid.NewGuid();
+            _connection.Execute("Create Table First (OwnerId TEXT); Create Table Second (OwnerId TEXT);");
+            _connection.Execute("Insert Into Second Values (@Id);", new { Id = id });
+
+            (await _provider.IsReferenced(id, ("First", "OwnerId"), ("Second", "OwnerId"))).Should().BeTrue();
+            (await _provider.IsReferenced(id, ("First", "OwnerId"))).Should().BeFalse();
+            (await _provider.IsReferenced(Guid.NewGuid(), ("Second", "OwnerId"))).Should().BeFalse();
+            (await _provider.IsReferenced(id)).Should().BeFalse();
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(2)]
+        public async Task CountByAsync_Always_CountsTheRowsOfTheId(int rows)
+        {
+            var id = Guid.NewGuid();
+            _connection.Execute("Create Table First (OwnerId TEXT);");
+            _connection.Execute("Insert Into First Values (@Id);", new { Id = Guid.NewGuid() });
+
+            for (var i = 0; i < rows; i++)
+                _connection.Execute("Insert Into First Values (@Id);", new { Id = id });
+
+            (await _provider.CountBy("First", "OwnerId", id)).Should().Be(rows);
+        }
+
+        [Theory]
+        [InlineData("", "OwnerId")]
+        [InlineData("First Where 1 = 1", "OwnerId")]
+        [InlineData("First", "OwnerId = OwnerId Or 1")]
+        public async Task CountByAsync_NameIsNotAnIdentifier_Throws(string tableName, string columnName)
+        {
+            var act = () => _provider.CountBy(tableName, columnName, Guid.NewGuid());
 
             await act.Should().ThrowAsync<ArgumentException>();
         }

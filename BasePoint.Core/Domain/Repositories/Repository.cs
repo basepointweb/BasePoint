@@ -33,6 +33,12 @@ namespace BasePoint.Core.Domain.Repositories
                 unitOfWork.AddComand(persistenceMethod(entity));
         }
 
+        public virtual void PersistRange(IEnumerable<Entity> entities, IUnitOfWork unitOfWork)
+        {
+            foreach (var entity in entities)
+                Persist(entity, unitOfWork);
+        }
+
         public virtual async Task<Entity> GetById(Guid id)
         {
             return HandleAfterGetFromCommandProvider(await _commandProvider.GetById(id));
@@ -45,18 +51,15 @@ namespace BasePoint.Core.Domain.Repositories
 
         public virtual async Task<IEnumerable<(Guid Id, Entity Entity)>> FetchByIds(IEnumerable<Guid> ids)
         {
-            var results = await Task.WhenAll(ids.Select(async id => (id, await _commandProvider.GetById(id))));
+            var requestedIds = ids.Distinct().ToList();
 
-            var fetchedEntities = new List<(Guid, Entity)>();
+            if (requestedIds.Count == 0)
+                return [];
 
-            foreach (var result in results)
-            {
-                var handledEntity = HandleAfterGetFromCommandProvider(result.Item2);
+            var entities = HandleAfterGetListFromCommandProvider(await _commandProvider.GetByIds(requestedIds))
+                .ToDictionary(entity => entity.Id);
 
-                fetchedEntities.Add((result.Item2.Id, handledEntity));
-            }
-
-            return fetchedEntities;
+            return requestedIds.Select(id => (id, entities.GetValueOrDefault(id))).ToList();
         }
 
         protected virtual T HandleAfterGetFromCommandProvider<T>(T entity) where T : IBaseEntity
@@ -69,6 +72,11 @@ namespace BasePoint.Core.Domain.Repositories
             var interceptor = new EntityStateControlInterceptor(entity);
 
             return interceptor.CreateEntityWihStateControl(entity);
+        }
+
+        protected virtual IList<T> HandleAfterGetListFromCommandProvider<T>(IEnumerable<T> entities) where T : IBaseEntity
+        {
+            return entities.Select(entity => HandleAfterGetFromCommandProvider(entity)).ToList();
         }
     }
 }

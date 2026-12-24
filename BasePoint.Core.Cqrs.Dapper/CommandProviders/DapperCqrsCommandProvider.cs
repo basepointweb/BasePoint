@@ -24,6 +24,9 @@ namespace BasePoint.Core.Cqrs.Dapper.CommandProviders
 
         protected virtual string IdCriteria => "t.Id = @Id";
 
+        /// <summary>The criteria of <see cref="GetByIds"/>. Override it together with <see cref="IdCriteria"/>.</summary>
+        protected virtual string GetIdsCriteria(string parameterList) => $"t.Id In ({parameterList})";
+
         public DapperCqrsCommandProvider(IDbConnection connection)
         {
             _connection = connection;
@@ -41,6 +44,29 @@ namespace BasePoint.Core.Cqrs.Dapper.CommandProviders
         public virtual Task<Entity> GetById(Guid id)
         {
             return QueryFirstAsync("Where " + IdCriteria, new { Id = id });
+        }
+
+        /// <summary>
+        /// Uses the select command and <see cref="QueryAsync"/>: a provider that loads more in an override of
+        /// <see cref="GetById"/> has to override this method too.
+        /// </summary>
+        public virtual async Task<IList<Entity>> GetByIds(IEnumerable<Guid> ids)
+        {
+            var requestedIds = ids.Distinct().ToList();
+
+            // "In ()" is not valid SQL.
+            if (requestedIds.Count == 0)
+                return [];
+
+            // One parameter for each id: Dapper does not apply the type handlers to the items of a list.
+            var parameters = new DynamicParameters();
+
+            for (var index = 0; index < requestedIds.Count; index++)
+                parameters.Add("Id" + index, requestedIds[index]);
+
+            var parameterList = string.Join(", ", requestedIds.Select((_, index) => "@Id" + index));
+
+            return await QueryListAsync("Where " + GetIdsCriteria(parameterList), parameters);
         }
 
         public virtual IEntityCommand GetAddCommand(Entity entity) => CreateEntityCommand(entity);
@@ -91,6 +117,31 @@ namespace BasePoint.Core.Cqrs.Dapper.CommandProviders
             return await _connection.ExecuteScalarAsync<bool>(sql, parameters);
         }
 
+        /// <summary>Whether any of the columns has the id, e.g. to refuse the delete of a record in use.</summary>
+        /// <param name="id">Id referenced by the columns.</param>
+        /// <param name="references">Tables and columns that point to the entity. Never take them from user input.</param>
+        protected async Task<bool> IsReferencedAsync(Guid id, params (string TableName, string ColumnName)[] references)
+        {
+            if (references.Length == 0)
+                return false;
+
+            var criteria = string.Join(" Or ", references.Select(reference =>
+                $"Exists (Select 1 From {Identifier(reference.TableName)} Where {Identifier(reference.ColumnName)} = @Id)"));
+
+            return await _connection.ExecuteScalarAsync<bool>($"Select Case When {criteria} Then 1 Else 0 End;", new { Id = id });
+        }
+
+        /// <summary>How many rows of the table have the id in the column.</summary>
+        /// <param name="tableName">Table to count in. Never take it from user input.</param>
+        /// <param name="columnName">Column that holds the id. Never take it from user input.</param>
+        /// <param name="id">Id to count.</param>
+        protected Task<int> CountByAsync(string tableName, string columnName, Guid id)
+        {
+            var sql = $"Select Count(*) From {Identifier(tableName)} Where {Identifier(columnName)} = @Id;";
+
+            return _connection.ExecuteScalarAsync<int>(sql, new { Id = id });
+        }
+
         /// <param name="sqlWhere">Clause appended to the select command, keywords included, e.g. "Where t.Code = @Code".</param>
         protected async Task<Entity> QueryFirstAsync(string sqlWhere, object parameters = null)
         {
@@ -117,6 +168,15 @@ namespace BasePoint.Core.Cqrs.Dapper.CommandProviders
                 throw new InvalidOperationException($"{GetType().Name} has no select command: pass it to the base constructor or override the query.");
 
             return SqlSelectCommand + " " + sqlWhere;
+        }
+
+        // Table and column names cannot be parameters, so only plain names are written in the command.
+        private static string Identifier(string name)
+        {
+            if (string.IsNullOrEmpty(name) || !name.All(c => char.IsLetterOrDigit(c) || c is '_' or '.' or '`'))
+                throw new ArgumentException($"'{name}' is not a table or column name.");
+
+            return name;
         }
 
         private DapperTableDefinition GetRequiredTableDefinition()

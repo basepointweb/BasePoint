@@ -11,6 +11,9 @@ namespace BasePoint.Core.Domain.Cqrs.CommandProviders
         IEntityCommand GetDeleteCommand(Entity entity);
         Task<Entity> GetById(Guid id);
 
+        /// <summary>The entities with these ids, in a single query. An id without entity is simply not returned.</summary>
+        Task<IList<Entity>> GetByIds(IEnumerable<Guid> ids);
+
         Task<bool> ExistsAsync(string propertyName, object value, Guid? exceptId = null);
     }
 }
