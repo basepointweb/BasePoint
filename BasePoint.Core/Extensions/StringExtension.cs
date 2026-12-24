@@ -216,5 +216,30 @@ namespace BasePoint.Core.Extensions
 
             return result;
         }
+
+        /// <summary>
+        /// Cuts the text to the maximum length, suffix included. A shorter text, or null, is returned as it is.
+        /// </summary>
+        public static string Truncate(this string value, int maximumLength, string suffix = "…")
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(maximumLength, suffix?.Length ?? 0, nameof(maximumLength));
+
+            if (value is null || value.Length <= maximumLength)
+                return value;
+
+            var length = maximumLength - (suffix?.Length ?? 0);
+
+            // Does not leave half of a character of two positions, such as an emoji.
+            if (length > 0 && char.IsHighSurrogate(value[length - 1]))
+                length--;
+
+            return value[..length] + suffix;
+        }
+
+        /// <summary>E-mail without spaces around it and in lower case, to store and compare. Null stays null.</summary>
+        public static string NormalizeEmail(this string email)
+        {
+            return email?.Trim().ToLowerInvariant();
+        }
     }
 }

@@ -1,7 +1,12 @@
 ﻿using BasePoint.Core.Application.Services;
 using BasePoint.Core.Application.Services.Interfaces;
 using BasePoint.Core.Logging;
+using BasePoint.Core.Presentation.AspNetCoreApi.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.OpenApi.Models;
+using Swashbuckle.AspNetCore.SwaggerGen;
 using System.IO.Compression;
 using System.Text.Json.Serialization;
 
@@ -12,6 +17,8 @@ namespace BasePoint.Core.Presentation.AspNetCoreApi.Configurations
         private static void MapDefaultApplicationServices(IServiceCollection service)
         {
             service.AddScoped<ITokenAuthentication, TokenAuthentication>();
+            service.AddHttpContextAccessor();
+            service.TryAddScoped<ICurrentUser, CurrentUser>();
         }
 
         /// <summary>
@@ -31,8 +38,41 @@ namespace BasePoint.Core.Presentation.AspNetCoreApi.Configurations
                 .ToArray();
         }
 
+        private static void MapAuthenticationRequirement(IServiceCollection service, string[] roles)
+        {
+            var policy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser();
+
+            if (roles.Length > 0)
+                policy.RequireRole(roles);
+
+            service.AddAuthorization(options => options.FallbackPolicy = policy.Build());
+        }
+
+        private static void MapSwaggerBearerAuthentication(SwaggerGenOptions options)
+        {
+            var scheme = new OpenApiSecurityScheme
+            {
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            };
+
+            options.AddSecurityDefinition("Bearer", scheme);
+            options.AddSecurityRequirement(new OpenApiSecurityRequirement { [scheme] = Array.Empty<string>() });
+        }
+
         public static WebApplication Configure(WebApplicationBuilder builder)
         {
+            return Configure(builder, null);
+        }
+
+        public static WebApplication Configure(WebApplicationBuilder builder, Action<DefaultApiOptions> configure)
+        {
+            var apiOptions = new DefaultApiOptions();
+
+            configure?.Invoke(apiOptions);
+
             // Add services to the container.
 
             builder.Services.AddControllers().AddJsonOptions(opt =>
@@ -45,6 +85,12 @@ namespace BasePoint.Core.Presentation.AspNetCoreApi.Configurations
             builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
             builder.Services.AddResponseCompression(options => { options.Providers.Add<GzipCompressionProvider>(); });
             MapDefaultApplicationServices(builder.Services);
+
+            if (apiOptions.AuthenticationIsRequired)
+                MapAuthenticationRequirement(builder.Services, apiOptions.RequiredRoles);
+
+            if (apiOptions.SwaggerBearerAuthentication)
+                builder.Services.Configure<SwaggerGenOptions>(MapSwaggerBearerAuthentication);
 
             var section = builder.Configuration.GetSection("AppSettings");
 
@@ -79,6 +125,8 @@ namespace BasePoint.Core.Presentation.AspNetCoreApi.Configurations
 
             app.UseAuthentication();
             app.UseAuthorization();
+
+            apiOptions.UseMiddlewares?.Invoke(app);
 
             app.MapControllers();
 

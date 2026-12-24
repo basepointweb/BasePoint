@@ -38,6 +38,20 @@ namespace BasePoint.Core.Presentation.AspNetCoreApi.Controllers
             return result;
         }
 
+        /// <summary>The errors of the use case, or the given answer when it succeeded.</summary>
+        protected IActionResult OutputConverter<Response>(
+            UseCaseOutput<Response> useCaseOutput,
+            Func<Response, IActionResult> success)
+        {
+            return useCaseOutput.HasErros ? OutputConverter(useCaseOutput) : success(useCaseOutput.OutputObject);
+        }
+
+        /// <summary>204 when the use case succeeded, whatever it returned.</summary>
+        protected IActionResult NoContentOrError<Response>(UseCaseOutput<Response> useCaseOutput)
+        {
+            return OutputConverter(useCaseOutput, _ => NoContent());
+        }
+
         protected string GetAuthorizedUser()
         {
             var user = _httpContextAccessor.HttpContext.User.FindFirst(ClaimTypes.Name);

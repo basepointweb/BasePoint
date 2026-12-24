@@ -46,6 +46,7 @@
             public static readonly string DataIntegrityViolation = "008;The operation conflicts with the existing data.";
             public static readonly string SaveChangesFailed = "009;The changes could not be saved.";
             public static readonly string ItemsPerPageMustBeLessThanOrEqualToMaximum = "010;Items per page must be less than or equal to {0}.";
+            public static readonly string TooManyRequests = "011;Too many requests. Try again later.";
         }
     }
 }

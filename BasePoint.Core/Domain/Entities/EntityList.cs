@@ -61,7 +61,12 @@ namespace BasePoint.Core.Domain.Entities
 
         public void Insert(int index, Entity item)
         {
-            _items.Insert(index, item);
+            if (item.State == EntityState.Deleted)
+                _deletedItems.Add(item);
+            else
+                _items.Insert(index, item);
+
+            Parent?.SetStateAsUpdated();
         }
 
         public void RemoveAt(int index)
@@ -92,8 +97,7 @@ namespace BasePoint.Core.Domain.Entities
 
         public void Clear()
         {
-            _items.Clear();
-            _deletedItems.Clear();
+            RemoveAll(item => true);
         }
 
         public bool Contains(Entity item)
@@ -148,7 +152,7 @@ namespace BasePoint.Core.Domain.Entities
 
         public IEnumerable<Entity> RemoveWhereIn<TKey>(Func<Entity, TKey> propertySelector, IEnumerable<TKey> values)
         {
-            var itemsToRemove = _items.WhereIn(propertySelector, values);
+            var itemsToRemove = _items.WhereIn(propertySelector, values).ToList();
 
             foreach (var item in itemsToRemove)
             {
@@ -160,7 +164,7 @@ namespace BasePoint.Core.Domain.Entities
 
         public IEnumerable<Entity> RemoveWhereNotIn<TKey>(Func<Entity, TKey> propertySelector, IEnumerable<TKey> values)
         {
-            var itemsToRemove = _items.WhereNotIn(propertySelector, values);
+            var itemsToRemove = _items.WhereNotIn(propertySelector, values).ToList();
 
             foreach (var item in itemsToRemove)
             {
@@ -186,16 +190,21 @@ namespace BasePoint.Core.Domain.Entities
                 var anotherItem = anotherEntityList.FirstOrDefault(a => a.Id == item.Id); // updates [2,3] 
 
                 if (anotherItem is not null)
+                {
                     item.Copy(anotherItem);
+
+                    // Copy fills the real instance, so a proxied item does not notice the changes
+                    item.SetStateAsUpdated();
+                }
             }
 
             var currentEntitiesIds = Items
              .SafeSelect(i => i.Id)
              .ToList();
 
-            var newItems = anotherEntityList.WhereNotIn(a => a.Id, currentEntitiesIds); // returns [4]
+            var newItems = anotherEntityList.WhereNotIn(a => a.Id, currentEntitiesIds).ToList(); // returns [4]
 
-            newItems.ForEach(x => Items.Add(x)); // adds 4, final result [2,3,4]
+            AddRange(newItems); // adds 4, final result [2,3,4]
         }
 
         public bool HasMissingEntities(IEnumerable<Entity> items)
@@ -225,15 +234,18 @@ namespace BasePoint.Core.Domain.Entities
             if (itemIndex < Constants.ZeroBasedFirstIndex)
                 return false;
 
-            _items.Remove(item);
+            // the given instance may only be equal to the one in the list
+            var existingItem = _items[itemIndex];
+
+            _items.RemoveAt(itemIndex);
 
             Parent?.SetStateAsUpdated();
 
-            if (item.State is not EntityState.New)
+            if (existingItem.State is not EntityState.New)
             {
-                item.SetStateAsDeleted();
+                existingItem.SetStateAsDeleted();
 
-                _deletedItems.Add(item);
+                _deletedItems.Add(existingItem);
             }
 
             return true;
@@ -288,7 +300,7 @@ namespace BasePoint.Core.Domain.Entities
 
         public IList<Entity> Items
         {
-            get { return _items; }
+            get { return this; }
         }
 
         public IList<Entity> DeletedItems
@@ -336,7 +348,7 @@ namespace BasePoint.Core.Domain.Entities
 
         public void Insert(int index, object value)
         {
-            _items.Insert(index, (Entity)value);
+            Insert(index, (Entity)value);
         }
 
         public bool IsFixedSize
@@ -357,8 +369,28 @@ namespace BasePoint.Core.Domain.Entities
             }
             set
             {
-                _items[index] = (Entity)value;
+                Replace(index, (Entity)value);
             }
+        }
+
+        private void Replace(int index, Entity item)
+        {
+            var existingItem = _items[index];
+
+            _items[index] = item;
+
+            // the same entity in another instance, such as its proxy, is not a change
+            if (existingItem.Equals(item))
+                return;
+
+            if (existingItem.State is not EntityState.New)
+            {
+                existingItem.SetStateAsDeleted();
+
+                _deletedItems.Add(existingItem);
+            }
+
+            Parent?.SetStateAsUpdated();
         }
 
         public Entity this[int index]

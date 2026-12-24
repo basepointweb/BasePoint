@@ -192,5 +192,11 @@ namespace BasePoint.Core.Extensions
 
             return monthName;
         }
+
+        /// <summary>The date at midnight.</summary>
+        public static DateTime ToDateTime(this DateOnly date)
+        {
+            return date.ToDateTime(TimeOnly.MinValue);
+        }
     }
 }

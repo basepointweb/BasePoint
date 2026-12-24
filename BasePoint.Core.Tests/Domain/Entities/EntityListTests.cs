@@ -438,7 +438,7 @@ namespace BasePoint.Core.Tests.Domain.Entities
         }
 
         [Fact]
-        public void Clear_ListHasDeletedItems_ShouldRemoveAllItems()
+        public void Clear_ListHasDeletedItems_ShouldKeepTheDeletions()
         {
             // Arrange
             var newEntity = new SampleEntity();
@@ -459,8 +459,8 @@ namespace BasePoint.Core.Tests.Domain.Entities
             // Assert
             entityList.Should().HaveCount(0);
             entityList.Items.Should().HaveCount(0);
-            entityList.AllItems.Should().HaveCount(0);
-            entityList.DeletedItems.Should().HaveCount(0);
+            entityList.AllItems.Should().ContainSingle();
+            entityList.DeletedItems.Should().ContainSingle().Which.Should().BeSameAs(deletedEntity);
         }
 
         [Fact]

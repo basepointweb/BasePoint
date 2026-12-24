@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Authors>Elias Silva</Authors>
+    <PackageProjectUrl>https://github.com/basepointweb/BasePoint</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/basepointweb/BasePoint</RepositoryUrl>
+    <PackageTags>CleanArchitecture, DDD, Testing, Moq</PackageTags>
+    <Version>0.0.33</Version>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <Title>BasePoint.Core.Testing</Title>
+    <Description>Test helpers, with Moq, for applications built on BasePoint.Core</Description>
+    <PackageIcon>BPIcon128x128.png</PackageIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Moq" Version="4.20.70" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BasePoint.Core\BasePoint.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="BPIcon128x128.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+</Project>

@@ -32,6 +32,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BasePoint.Core\BasePoint.Core.csproj" />
+    <ProjectReference Include="..\BasePoint.Core.Testing\BasePoint.Core.Testing.csproj" />
   </ItemGroup>
 
 </Project>
