@@ -54,7 +54,7 @@ namespace BasePoint.Core.Cqrs.Dapper.Extensions
         public static void AddNullable(this DynamicParameters parameters, string parameterName, string parameterValue, int? size = null)
         {
             if (parameterValue is null)
-                parameters.Add(parameterName, DbType.AnsiString, size: size);
+                parameters.Add(parameterName, null, DbType.AnsiString, size: size);
             else
                 parameters.Add(parameterName, parameterValue, DbType.AnsiString, size: size);
         }
@@ -62,7 +62,7 @@ namespace BasePoint.Core.Cqrs.Dapper.Extensions
         public static void AddNullable(this DynamicParameters parameters, string parameterName, DateTime? parameterValue, int? size = null)
         {
             if (!parameterValue.HasValue)
-                parameters.Add(parameterName, DbType.DateTime2, size: size);
+                parameters.Add(parameterName, null, DbType.DateTime2, size: size);
             else
                 parameters.Add(parameterName, parameterValue, DbType.DateTime2, size: size);
         }
@@ -70,7 +70,7 @@ namespace BasePoint.Core.Cqrs.Dapper.Extensions
         public static void AddNullable(this DynamicParameters parameters, string parameterName, DateTimeOffset? parameterValue, int? size = null)
         {
             if (!parameterValue.HasValue)
-                parameters.Add(parameterName, DbType.DateTimeOffset, size: size);
+                parameters.Add(parameterName, null, DbType.DateTimeOffset, size: size);
             else
                 parameters.Add(parameterName, parameterValue, DbType.DateTimeOffset, size: size);
         }

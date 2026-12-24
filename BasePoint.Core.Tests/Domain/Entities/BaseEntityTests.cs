@@ -479,7 +479,10 @@ namespace BasePoint.Core.Tests.Domain.Entities
             {
                 {"SampleName", childClass.SampleName  },
                 {"Id", childClass.Id  },
-                {"CreationDate", childClass.CreationDate  }
+                {"CreationDate", childClass.CreationDate  },
+                {"CreationUser", null },
+                {"LastUpdateDate", null },
+                {"LastUpdateUser", null }
             };
 
             //Act

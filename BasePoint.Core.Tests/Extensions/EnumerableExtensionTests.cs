@@ -41,7 +41,7 @@ namespace BasePoint.Core.Tests.Extensions
         }
 
         [Fact]
-        public void WhereIn_DoesNotExistsItemsWithInValues_ReturnsItems()
+        public void WhereNotIn_DoesNotExistsItemsWithInValues_ReturnsItems()
         {
             var entity1 = new SampleEntityBuilder().Build();
             var entity2 = new SampleEntityBuilder().Build();
@@ -50,7 +50,7 @@ namespace BasePoint.Core.Tests.Extensions
 
             var entitiesIds = new List<Guid>() { Guid.NewGuid() };
 
-            var resultList = sampleEntityList.WhereIn(x => x.Id, entitiesIds);
+            var resultList = sampleEntityList.WhereNotIn(x => x.Id, entitiesIds);
 
             resultList.Should().HaveCount(sampleEntityList.Count());
             resultList.Should().Contain(entity1);
@@ -58,7 +58,7 @@ namespace BasePoint.Core.Tests.Extensions
         }
 
         [Fact]
-        public void WhereIn_ExistsItemsWithInValues_ReturnsEmptyList()
+        public void WhereNotIn_ExistsItemsWithInValues_ReturnsEmptyList()
         {
             var entity1 = new SampleEntityBuilder().Build();
             var entity2 = new SampleEntityBuilder().Build();
@@ -67,7 +67,7 @@ namespace BasePoint.Core.Tests.Extensions
 
             var entitiesIds = new List<Guid>() { entity1.Id, entity2.Id };
 
-            var resultList = sampleEntityList.WhereIn(x => x.Id, entitiesIds);
+            var resultList = sampleEntityList.WhereNotIn(x => x.Id, entitiesIds);
 
             resultList.Should().HaveCount(0);
         }

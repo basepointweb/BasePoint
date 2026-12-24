@@ -26,7 +26,7 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.Domain.Cqrs.Commands
         public void CreateAnInsertCommandFromEntityProperties_WhenHasAEntityInAProperty_ReturnsCreateCommandDefinition()
         {
             var entityId = Guid.NewGuid();
-            const string expectedChildDeleteSql = "Delete From\nEntityTestTable2\nWhere\nChildEntity_Id = @ChildEntity_Id;";
+            const string expectedInsertSql = "Insert Into EntityTestTable2(\nChildEntity_Id)\nValues(\n@ChildEntity_Id);";
 
             var entityInsertedProperties = new Dictionary<string, object>()
             {
@@ -44,7 +44,7 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.Domain.Cqrs.Commands
             var commandDefinition = _command.CreateAnInsertCommandFromEntityProperties(
                 _entity2.Object);
 
-            commandDefinition.CommandText.Should().BeEquivalentTo(expectedChildDeleteSql);
+            commandDefinition.CommandText.Should().Be(expectedInsertSql);
         }
     }
 }
