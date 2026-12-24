@@ -8,6 +8,9 @@ namespace BasePoint.Core.Domain.Repositories.Interfaces
         void Persist(Entity entity, IUnitOfWork unitOfWork);
         Task<Entity> GetById(Guid id);
 
+        /// <summary>Whether an entity, other than <paramref name="exceptId"/>, has the value in the property.</summary>
+        Task<bool> ExistsAsync(string propertyName, object value, Guid? exceptId = null);
+
         Task<IEnumerable<(Guid Id, Entity Entity)>> FetchByIds(IEnumerable<Guid> ids);
     }
 }

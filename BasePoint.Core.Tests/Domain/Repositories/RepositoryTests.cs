@@ -34,6 +34,23 @@ namespace BasePoint.Core.Tests.Domain.Repositories
             _repository = new ChildRepositoryTest(_commandProvider.Object);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ExistsAsync_Always_ReturnsTheAnswerOfTheProvider(bool exists)
+        {
+            //Arrange
+            var exceptId = Guid.NewGuid();
+            _commandProvider.Setup(c => c.ExistsAsync("Name", "value", exceptId))
+                .ReturnsAsync(exists);
+
+            //Act
+            var result = await _repository.ExistsAsync("Name", "value", exceptId);
+
+            //Assert
+            Assert.Equal(exists, result);
+        }
+
         [Fact]
         public async Task GetById_Always_StateSetAsUnChanged()
         {

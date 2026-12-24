@@ -38,6 +38,11 @@ namespace BasePoint.Core.Domain.Repositories
             return HandleAfterGetFromCommandProvider(await _commandProvider.GetById(id));
         }
 
+        public virtual Task<bool> ExistsAsync(string propertyName, object value, Guid? exceptId = null)
+        {
+            return _commandProvider.ExistsAsync(propertyName, value, exceptId);
+        }
+
         public virtual async Task<IEnumerable<(Guid Id, Entity Entity)>> FetchByIds(IEnumerable<Guid> ids)
         {
             var results = await Task.WhenAll(ids.Select(async id => (id, await _commandProvider.GetById(id))));

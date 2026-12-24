@@ -10,5 +10,7 @@ namespace BasePoint.Core.Domain.Cqrs.CommandProviders
 
         IEntityCommand GetDeleteCommand(Entity entity);
         Task<Entity> GetById(Guid id);
+
+        Task<bool> ExistsAsync(string propertyName, object value, Guid? exceptId = null);
     }
 }

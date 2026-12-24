@@ -50,6 +50,17 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
             _entityTableTypeMappings = new Dictionary<string, EntityTableMapping>();
         }
 
+        /// <summary>
+        /// A command for an entity saved in a single table, which needs no subclass.
+        /// </summary>
+        public DapperCommand(IDbConnection connection, Entity affectedEntity, DapperTableDefinition tableDefinition)
+            : this(connection, affectedEntity)
+        {
+            ArgumentNullException.ThrowIfNull(tableDefinition);
+
+            AddTypeMapping<Entity>(tableDefinition);
+        }
+
         public virtual async Task<bool> ExecuteAsync()
         {
             bool sucess;
@@ -118,6 +129,12 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
             _entityTableTypeMappings.Add(typeName, entityTypeMapping);
 
             return entityTypeMapping;
+        }
+
+        protected EntityTableMapping AddTypeMapping<TEntity>(DapperTableDefinition tableDefinition)
+            where TEntity : IBaseEntity
+        {
+            return AddTypeMapping(typeof(TEntity).Name, tableDefinition);
         }
 
         protected void AddCommandDefinition(CommandDefinition? commandDefinition)
@@ -468,9 +485,24 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
             return commandDefinition;
         }
 
+        /// <summary>
+        /// Saves the entity according to its state. Override it for aggregates, to save the children too:
+        /// in an override nothing is saved by this implementation, so calling it does not save the entity twice.
+        /// </summary>
         public virtual IList<CommandDefinition> CreateCommandDefinitions(Entity entity)
         {
-            return [];
+            // The first test spares the reflection of the second one in the common case, with no subclass.
+            if (GetType() == typeof(DapperCommand<Entity>) || !CreateCommandDefinitionsIsOverridden())
+                CreateCommandDefinitionByState(entity);
+
+            return CommandDefinitions;
+        }
+
+        private bool CreateCommandDefinitionsIsOverridden()
+        {
+            Func<Entity, IList<CommandDefinition>> implementation = CreateCommandDefinitions;
+
+            return implementation.Method.DeclaringType != typeof(DapperCommand<Entity>);
         }
     }
 }
