@@ -18,10 +18,28 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.EntityCommands
             public override string SqlState => sqlState;
         }
 
+        // Shaped as the exception of MySql.Data: no SqlState, only the number of the error.
+        private class MySqlException(int number) : DbException("secret detail")
+        {
+            public int Number => number;
+        }
+
         private class FailingCommand(Exception exception)
             : DapperCommand<IBaseEntity>(new Mock<IDbConnection>().Object, new Mock<IBaseEntity>().Object)
         {
             public override IList<CommandDefinition> CreateCommandDefinitions(IBaseEntity entity) => throw exception;
+        }
+
+        [Theory]
+        [InlineData(1062, "008")]
+        [InlineData(1452, "008")]
+        [InlineData(1146, "000")]
+        public async Task ExecuteAsync_MySqlError_RecognizesIntegrityViolationByNumber(int number, string code)
+        {
+            var action = () => new FailingCommand(new MySqlException(number)).ExecuteAsync();
+
+            var exception = (await action.Should().ThrowAsync<CommandExecutionException>()).Which;
+            exception.Errors.Should().ContainSingle().Which.Code.Should().Be(code);
         }
 
         [Theory]

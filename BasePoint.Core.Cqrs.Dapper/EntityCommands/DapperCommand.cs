@@ -76,12 +76,25 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
             return sucess;
         }
 
-        // SQLSTATE class 23 covers unique, foreign key and other constraint violations.
+        // SQLSTATE class 23 covers unique, foreign key and other constraint violations. MySql.Data does not
+        // fill SqlState for errors of the server, so its error numbers are read too, without referencing it.
         private static bool IsIntegrityViolation(Exception exception)
         {
-            return exception is DbException { SqlState: not null } dbException
-                && dbException.SqlState.StartsWith("23", StringComparison.Ordinal);
+            if (exception is not DbException dbException)
+                return false;
+
+            if (dbException.SqlState?.StartsWith("23", StringComparison.Ordinal) == true)
+                return true;
+
+            var type = dbException.GetType();
+
+            return type.Name == "MySqlException"
+                && type.GetProperty("Number")?.GetValue(dbException) is int number
+                && MySqlIntegrityErrors.Contains(number);
         }
+
+        // Duplicate entry (1062, 1586) and foreign key violations (1216, 1217, 1451, 1452).
+        private static readonly int[] MySqlIntegrityErrors = [1062, 1586, 1216, 1217, 1451, 1452];
 
         private CommandDefinition InTransaction(CommandDefinition command)
         {
