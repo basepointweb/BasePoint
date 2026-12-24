@@ -64,9 +64,6 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.Domain.Cqrs.CommandProviders
 
         public DapperCqrsCommandProviderDefaultsTests()
         {
-            SqlMapper.AddTypeHandler(new MySqlGuidTypeHandler());
-            SqlMapper.RemoveTypeMap(typeof(Guid));
-
             _connection = new SqliteConnection("Data Source=:memory:");
             _connection.Open();
             _connection.Execute("Create Table EntityTestTable (Id TEXT, Code TEXT, Name TEXT);");

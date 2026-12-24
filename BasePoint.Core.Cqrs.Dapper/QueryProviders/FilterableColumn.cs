@@ -9,6 +9,13 @@ namespace BasePoint.Core.Cqrs.Dapper.QueryProviders
     {
         public static FilterableColumn Text(string sqlName) => new(sqlName, value => value);
 
+        /// <summary>
+        /// One text filter over several columns, joined by a space. A null column is skipped. The names are written
+        /// into the SQL: never pass received text.
+        /// </summary>
+        public static FilterableColumn Search(params string[] sqlNames) =>
+            Text($"CONCAT_WS(' ', {string.Join(", ", sqlNames)})");
+
         public static FilterableColumn Integer(string sqlName) =>
             new(sqlName, value => int.Parse(value, CultureInfo.InvariantCulture));
 

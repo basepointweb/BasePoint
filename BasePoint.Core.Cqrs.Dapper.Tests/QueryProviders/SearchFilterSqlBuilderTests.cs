@@ -68,6 +68,24 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.QueryProviders
             action.Should().Throw<InvalidInputException>();
         }
 
+        [Theory]
+        [InlineData("", "")]
+        [InlineData("abc", "abc")]
+        [InlineData("50%_a\\b", "50\\%\\_a\\\\b")]
+        public void EscapeLike_Always_EscapesTheWildcards(string text, string expected)
+        {
+            SearchFilterSqlBuilder.EscapeLike(text).Should().Be(expected);
+        }
+
+        [Fact]
+        public void Search_SeveralColumns_FiltersTheirConcatenation()
+        {
+            var column = FilterableColumn.Search("t.Name", "t.Email");
+
+            column.SqlName.Should().Be("CONCAT_WS(' ', t.Name, t.Email)");
+            column.Convert("a").Should().Be("a");
+        }
+
         [Fact]
         public void BuildWhere_FilterTypeIsOutOfTheEnum_ThrowsException()
         {

@@ -8,6 +8,7 @@ namespace BasePoint.Core.Cqrs.Dapper.QueryProviders
     /// <summary>
     /// Base of the paginated list queries. A derived class only has to override <see cref="SqlSelectCommand"/>,
     /// <see cref="SqlCountSelectCommand"/>, <see cref="OrderByClause"/> and <see cref="FilterableColumns"/>.
+    /// Extra conditions go in <see cref="BuildWhere"/>, and another way of reading the rows in <see cref="QueryPageAsync"/>.
     /// </summary>
     public abstract class DapperCqrsListItemOutputQueryProvider<ResultOutput> : IListItemOutputCqrsQueryProvider<ResultOutput>
     {
@@ -34,7 +35,7 @@ namespace BasePoint.Core.Cqrs.Dapper.QueryProviders
         public virtual async Task<int> Count(IList<SearchFilterInput> filters)
         {
             var parameters = new DynamicParameters();
-            var sqlWhere = SearchFilterSqlBuilder.BuildWhere(filters, FilterableColumns, parameters);
+            var sqlWhere = BuildWhere(filters, parameters);
 
             return await _connection.ExecuteScalarAsync<int>(SqlCountSelectCommand + sqlWhere, parameters);
         }
@@ -42,14 +43,35 @@ namespace BasePoint.Core.Cqrs.Dapper.QueryProviders
         public virtual async Task<IList<ResultOutput>> GetPaginatedResults(IList<SearchFilterInput> filters, int pageNumber, int itemsPerPage)
         {
             var parameters = new DynamicParameters();
-            var sqlWhere = SearchFilterSqlBuilder.BuildWhere(filters, FilterableColumns, parameters);
+            var sqlWhere = BuildWhere(filters, parameters);
 
             parameters.Add("Offset", (pageNumber - 1) * itemsPerPage);
             parameters.Add("ItemsPerPage", itemsPerPage);
 
             var sql = SqlSelectCommand + sqlWhere + " Order By " + OrderByClause + " Limit @ItemsPerPage Offset @Offset;";
 
+            return await QueryPageAsync(sql, parameters);
+        }
+
+        /// <summary>The Where clause of the count and of the page. Empty when there is nothing to filter.</summary>
+        protected virtual string BuildWhere(IList<SearchFilterInput> filters, DynamicParameters parameters)
+        {
+            return SearchFilterSqlBuilder.BuildWhere(filters, FilterableColumns, parameters);
+        }
+
+        /// <summary>Reads the rows of the page. Override it for multi-mapping or to complete the rows.</summary>
+        protected virtual async Task<IList<ResultOutput>> QueryPageAsync(string sql, object parameters)
+        {
             return (await _connection.QueryAsync<ResultOutput>(sql, parameters)).ToList();
+        }
+
+        /// <summary>
+        /// Adds a condition to the clause of <see cref="BuildWhere"/>. The condition is written into the SQL: pass
+        /// received values as parameters.
+        /// </summary>
+        protected static string AppendCondition(string sqlWhere, string condition)
+        {
+            return sqlWhere + (string.IsNullOrEmpty(sqlWhere) ? " Where " : " And ") + "(" + condition + ")";
         }
 
         private NotSupportedException NotOverridden(string member) =>

@@ -68,7 +68,11 @@ namespace BasePoint.Core.Cqrs.Dapper.QueryProviders
             return conditions.Count == 0 ? string.Empty : " Where " + string.Join(" And ", conditions);
         }
 
-        private static string EscapeLike(string text) =>
+        /// <summary>
+        /// Escapes the wildcards of Like, so that the text is searched as it was written. For searches written by hand:
+        /// the filters built here are already escaped.
+        /// </summary>
+        public static string EscapeLike(string text) =>
             text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
     }
 }
