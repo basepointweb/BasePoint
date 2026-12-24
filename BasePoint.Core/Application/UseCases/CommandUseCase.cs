@@ -26,6 +26,7 @@ namespace BasePoint.Core.Application.UseCases
                 throw (ExistsExceptionType)Activator.CreateInstance(typeof(ExistsExceptionType), [errorMessage]);
         }
 
+        [Obsolete("It blocks on the task. Use GetByIdOrThrowAsync of the repository.")]
         protected static void ThrowsIfEntityDoesNotExists<InType, Entity, ExistsExceptionType>(
             QueryMethod<InType, Entity> queryMethod, InType inputValue, string errorMessage, out Entity entity)
             where Entity : IBaseEntity
@@ -37,6 +38,7 @@ namespace BasePoint.Core.Application.UseCases
                 throw (ExistsExceptionType)Activator.CreateInstance(typeof(ExistsExceptionType), [errorMessage]);
         }
 
+        [Obsolete("It blocks on the task. Use GetByIdOrThrowAsync of the repository.")]
         protected static void ThrowsResourceNotFoundIfEntityDoesNotExists<InType, Entity>(
             QueryMethod<InType, Entity> queryMethod, InType inValue, string errorMessage, out Entity entity)
             where Entity : IBaseEntity

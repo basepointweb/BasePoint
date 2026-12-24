@@ -11,6 +11,9 @@ namespace BasePoint.Core.UnitOfWork
     {
         public IList<IEntityCommand> Commands { get; }
 
+        private readonly List<Func<Task>> _afterCommitActions = [];
+        private readonly List<Func<Task>> _afterRollbackActions = [];
+
         public BaseUnitOfWork()
         {
             Commands = [];
@@ -19,6 +22,16 @@ namespace BasePoint.Core.UnitOfWork
         public void AddComand(IEntityCommand command)
         {
             Commands.Add(command);
+        }
+
+        public void AfterCommit(Func<Task> action)
+        {
+            _afterCommitActions.Add(action);
+        }
+
+        public void AfterRollback(Func<Task> action)
+        {
+            _afterRollbackActions.Add(action);
         }
 
         public void SetEntitiesPersistedState()
@@ -45,6 +58,28 @@ namespace BasePoint.Core.UnitOfWork
         }
 
         public virtual async Task<UnitOfWorkResult> SaveChangesAsync()
+        {
+            UnitOfWorkResult result;
+
+            try
+            {
+                result = await ExecuteCommandsAsync();
+            }
+            catch
+            {
+                await RunAfterRollbackActionsAsync();
+                throw;
+            }
+
+            if (result.Success)
+                await RunAfterCommitActionsAsync();
+            else
+                await RunAfterRollbackActionsAsync();
+
+            return result;
+        }
+
+        private async Task<UnitOfWorkResult> ExecuteCommandsAsync()
         {
             bool sucess = await BeforeSaveAsync();
             var result = new UnitOfWorkResult(true, "Execute successfully.");
@@ -97,9 +132,48 @@ namespace BasePoint.Core.UnitOfWork
 
         public async Task RollbackAsync()
         {
-            await Task.FromResult(() => { });
-
             Commands.Clear();
+
+            await RunAfterRollbackActionsAsync();
+        }
+
+        private Task RunAfterCommitActionsAsync()
+        {
+            var actions = _afterCommitActions.ToList();
+
+            _afterCommitActions.Clear();
+            _afterRollbackActions.Clear();
+
+            return RunActionsAsync(actions);
+        }
+
+        private async Task RunAfterRollbackActionsAsync()
+        {
+            var actions = _afterRollbackActions.ToList();
+
+            _afterCommitActions.Clear();
+            _afterRollbackActions.Clear();
+
+            if (actions.Count == 0)
+                return;
+
+            // The actions run with the transaction already undone.
+            await RunActionsAsync([AfterRollBackAsync, .. actions]);
+        }
+
+        private async Task RunActionsAsync(IList<Func<Task>> actions)
+        {
+            foreach (var action in actions)
+            {
+                try
+                {
+                    await action();
+                }
+                catch (Exception ex)
+                {
+                    BasePointLog.CreateLogger(GetType()).LogError(ex, "Error while running an action after saving.");
+                }
+            }
         }
     }
 }
