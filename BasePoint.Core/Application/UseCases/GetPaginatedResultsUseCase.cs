@@ -26,7 +26,9 @@ namespace BasePoint.Core.Application.UseCases
         {
             _inputValidator.ValidateAndThrow(input);
 
-            var resultsInPage = await _queryProvider.GetPaginatedResults(input.Filters, input.PageNumber, input.ItemsPerPage);
+            var resultsInPage = string.IsNullOrEmpty(input.SortBy)
+                ? await _queryProvider.GetPaginatedResults(input.Filters, input.PageNumber, input.ItemsPerPage)
+                : await _queryProvider.GetPaginatedResults(input.Filters, input.PageNumber, input.ItemsPerPage, input.SortBy, input.SortDescending);
 
             var resultsCount = await _queryProvider.Count(input.Filters);
 

@@ -29,6 +29,20 @@ namespace BasePoint.Core.Tests.Application.UseCases
                 _queryProvider.Object);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ExecuteAsync_ASortIsChosen_AsksForTheSortedPage(bool descending)
+        {
+            var input = new GetPaginatedResultsInput { PageNumber = 1, ItemsPerPage = 10, SortBy = "Name", SortDescending = descending };
+            _queryProvider.Setup(x => x.GetPaginatedResults(null, 1, 10, "Name", descending)).ReturnsAsync([]);
+
+            var output = await _useCase.ExecuteAsync(input);
+
+            output.HasErros.Should().BeFalse();
+            _queryProvider.Verify(x => x.GetPaginatedResults(null, 1, 10, "Name", descending), Times.Once);
+        }
+
         [Fact]
         public async Task ExecuteAsync_InputIsValid_ReturnsResults()
         {

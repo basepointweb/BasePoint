@@ -1,6 +1,7 @@
 ﻿using BasePoint.Core.Application.Dtos.Input;
 using BasePoint.Core.Cqrs.Dapper.QueryProviders;
 using BasePoint.Core.Domain.Enumerators;
+using BasePoint.Core.Exceptions;
 using Dapper;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -48,6 +49,9 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.QueryProviders
             protected override string SqlSelectCommand => "Select t.Name From Sample t";
             protected override string SqlCountSelectCommand => "Select Count(*) From Sample t";
             protected override string OrderByClause => "t.Name";
+
+            protected override IReadOnlyDictionary<string, string> SortableColumns =>
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Name"] = "t.Name" };
 
             protected override IReadOnlyDictionary<string, FilterableColumn> FilterableColumns =>
                 new Dictionary<string, FilterableColumn> { ["Name"] = FilterableColumn.Text("t.Name") };
@@ -131,6 +135,29 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.QueryProviders
 
             count.Should().Be(expected);
             results.Should().HaveCount(expected);
+        }
+
+        [Theory]
+        [InlineData("Name", false, "ALPHA")]
+        [InlineData("name", true, "GAMMA")]
+        [InlineData(null, true, "ALPHA")]
+        [InlineData("", true, "ALPHA")]
+        public async Task GetPaginatedResults_ASortIsChosen_OrdersByIt(string sortBy, bool descending, string first)
+        {
+            var results = await new ListProvider(_connection).GetPaginatedResults(null, 1, 10, sortBy, descending);
+
+            results[0].Name.Should().Be(first);
+        }
+
+        [Theory]
+        [InlineData("Code")]
+        [InlineData("t.Name")]
+        [InlineData("Name; Drop Table Sample")]
+        public async Task GetPaginatedResults_TheColumnIsNotSortable_ThrowsException(string sortBy)
+        {
+            var action = () => new ListProvider(_connection).GetPaginatedResults(null, 1, 10, sortBy, false);
+
+            await action.Should().ThrowAsync<InvalidInputException>();
         }
 
         [Fact]

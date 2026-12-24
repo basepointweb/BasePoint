@@ -34,6 +34,11 @@ namespace BasePoint.Core.Application.Cqrs.QueryProviders
             return _queryProvider.GetPaginatedResults(Scope(filters), pageNumber, itemsPerPage);
         }
 
+        public Task<IList<ResultOutput>> GetPaginatedResults(IList<SearchFilterInput> filters, int pageNumber, int itemsPerPage, string sortBy, bool sortDescending)
+        {
+            return _queryProvider.GetPaginatedResults(Scope(filters), pageNumber, itemsPerPage, sortBy, sortDescending);
+        }
+
         private IList<SearchFilterInput> Scope(IList<SearchFilterInput> filters)
         {
             var value = _value();

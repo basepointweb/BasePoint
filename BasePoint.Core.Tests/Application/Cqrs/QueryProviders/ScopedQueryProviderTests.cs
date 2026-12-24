@@ -47,6 +47,17 @@ namespace BasePoint.Core.Tests.Application.Cqrs.QueryProviders
         }
 
         [Fact]
+        public async Task GetPaginatedResults_ASortIsChosen_PassesItWithTheScope()
+        {
+            var provider = new ScopedQueryProvider<string>(_inner.Object, "OwnerId", () => "mine");
+
+            await provider.GetPaginatedResults(null, 2, 10, "Name", true);
+
+            _inner.Verify(x => x.GetPaginatedResults(
+                It.Is<IList<SearchFilterInput>>(filters => filters.Single().FilterProperty == "OwnerId"), 2, 10, "Name", true), Times.Once);
+        }
+
+        [Fact]
         public async Task Count_ThereAreNoFilters_AddsTheScope()
         {
             await new ScopedQueryProvider<string>(_inner.Object, "OwnerId", () => 7).Count(null);
