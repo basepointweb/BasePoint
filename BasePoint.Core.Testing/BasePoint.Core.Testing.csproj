@@ -7,7 +7,7 @@
     <PackageProjectUrl>https://github.com/basepointweb/BasePoint</PackageProjectUrl>
     <RepositoryUrl>https://github.com/basepointweb/BasePoint</RepositoryUrl>
     <PackageTags>CleanArchitecture, DDD, Testing, Moq</PackageTags>
-    <Version>0.0.33</Version>
+    <Version>0.0.34</Version>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <Title>BasePoint.Core.Testing</Title>
     <Description>Test helpers, with Moq, for applications built on BasePoint.Core</Description>
