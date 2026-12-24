@@ -66,7 +66,7 @@ namespace BasePoint.Core.Domain.Interceptors
             string methodName = info.TargetMethod.Name;
 
             if ((methodName != "NotifyPropertyUpdated") &&
-                (methodName.Substring(0, 4) != "set_" ||
+                (!methodName.StartsWith("set_", StringComparison.Ordinal) ||
                  methodName == "set_State" ||
                  methodName == "set_PersistedValues" ||
                  methodName == "set_PropertiesUpdated"))

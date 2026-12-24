@@ -1,5 +1,7 @@
 ﻿using BasePoint.Core.Cqrs.Dapper.EntityCommands;
+using BasePoint.Core.Logging;
 using BasePoint.Core.UnitOfWork;
+using Microsoft.Extensions.Logging;
 using System.Data;
 
 namespace BasePoint.Core.Cqrs.Dapper.UnitOfWork
@@ -57,8 +59,10 @@ namespace BasePoint.Core.Cqrs.Dapper.UnitOfWork
             {
                 EndTransaction(commit: sucess);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                BasePointLog.CreateLogger(GetType()).LogError(ex, "Error while committing the transaction.");
+
                 return false;
             }
 

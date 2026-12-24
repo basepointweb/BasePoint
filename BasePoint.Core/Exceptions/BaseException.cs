@@ -17,6 +17,17 @@ namespace BasePoint.Core.Exceptions
             Errors = new List<ErrorMessage>() { errorMessage };
         }
 
+        public BaseException(string message, Exception innerException)
+            : this(new ErrorMessage(message), innerException)
+        {
+        }
+
+        public BaseException(ErrorMessage errorMessage, Exception innerException)
+            : base(errorMessage.ToString(), innerException)
+        {
+            Errors = new List<ErrorMessage>() { errorMessage };
+        }
+
         public BaseException(IList<ErrorMessage> errors)
             : base(ErrorsToErrorMessage(errors))
         {

@@ -11,21 +11,12 @@ namespace BasePoint.Core.Shared
 
         private static ValidationFailure ConvertMessageToErrorMessage(string message)
         {
-            var code = Constants.ErrorCodes.DefaultErrorCode;
-            var errorMessage = message;
-
-            if (message.Contains(Constants.ErrorMessageSeparator))
-            {
-                var messageParts = message.Split(Constants.ErrorMessageSeparator);
-
-                code = messageParts[0];
-                errorMessage = messageParts[1];
-            }
+            var errorMessage = ErrorMessage.ConvertMessageToErrorMessage(message);
 
             return new ValidationFailure()
             {
-                ErrorCode = code,
-                ErrorMessage = errorMessage
+                ErrorCode = errorMessage.Code,
+                ErrorMessage = errorMessage.Message
             };
         }
     }

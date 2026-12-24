@@ -60,7 +60,8 @@ namespace BasePoint.Core.Tests.Application.UseCases
             var output = await _useCase.ExecuteAsync(input);
 
             output.HasErros.Should().BeTrue();
-            output.Errors.Should().ContainEquivalentOf(new ErrorMessage("000;Error test"));
+            output.Errors.Should().ContainSingle()
+                .Which.Should().BeEquivalentTo(new ErrorMessage(Constants.ErrorMessages.DefaultErrorMessage));
         }
 
         [Fact]

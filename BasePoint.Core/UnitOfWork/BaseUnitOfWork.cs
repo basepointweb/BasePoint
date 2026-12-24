@@ -1,5 +1,9 @@
 ﻿using BasePoint.Core.Domain.Cqrs;
+using BasePoint.Core.Exceptions;
+using BasePoint.Core.Logging;
+using BasePoint.Core.Shared;
 using BasePoint.Core.UnitOfWork.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace BasePoint.Core.UnitOfWork
 {
@@ -64,7 +68,12 @@ namespace BasePoint.Core.UnitOfWork
             catch (Exception ex)
             {
                 sucess = false;
-                result = new UnitOfWorkResult(false, $"Error to saving changes: {ex.Message}. StackTrace: {ex.StackTrace}");
+                BasePointLog.CreateLogger(GetType()).LogError(ex, "Error while saving changes.");
+
+                // The message of a framework exception is meant for the caller; any other one stays in the log.
+                result = new UnitOfWorkResult(false, ex is BaseException baseException
+                    ? baseException.Errors[Constants.ZeroBasedFirstIndex].ToString()
+                    : Constants.ErrorMessages.DefaultErrorMessage);
             }
             finally
             {

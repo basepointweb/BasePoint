@@ -43,7 +43,7 @@ namespace BasePoint.Core.Extensions
                 do
                 {
                     addedDateTime = addedDateTime.AddDays(Constants.QuantityOne);
-                } while (!addedDateTime.IsWeekend());
+                } while (addedDateTime.IsWeekend());
             }
 
             return addedDateTime;
@@ -126,7 +126,7 @@ namespace BasePoint.Core.Extensions
 
         public static string ToBrazilianFormatWithHour(this DateTime inputDateTime)
         {
-            return inputDateTime.ToString("dd/MM/yyyy hh:mm:ss");
+            return inputDateTime.ToString("dd/MM/yyyy HH:mm:ss");
         }
 
         public static string ToBrazilianFormat(this DateTime inputDateTime)
@@ -136,7 +136,7 @@ namespace BasePoint.Core.Extensions
 
         public static string ToAmericanFormatWithHour(this DateTime inputDateTime)
         {
-            return inputDateTime.ToString("yyyy/MM/dd hh:mm:ss");
+            return inputDateTime.ToString("yyyy/MM/dd HH:mm:ss");
         }
 
         public static string ToAmericanFormat(this DateTime inputDateTime)

@@ -36,6 +36,8 @@ namespace BasePoint.Core.Application.Services
 
             var encondingApiKey = Encoding.ASCII.GetBytes(apiKey);
 
+            expirationInMinutes ??= Constants.DefaultApiTokenExpirationInMinutes;
+
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Expires = DateTime.UtcNow.AddMinutes(expirationInMinutes.Value.TotalMinutes),

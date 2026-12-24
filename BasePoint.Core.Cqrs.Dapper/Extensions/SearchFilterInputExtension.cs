@@ -5,6 +5,7 @@ namespace BasePoint.Core.Cqrs.Dapper.Extensions
 {
     public static class SearchFilterInputExtension
     {
+        [Obsolete("Writes the filter text into the SQL (SQL injection). Use the list query providers, which validate it.")]
         public static Dictionary<string, object> GetParameters(this SearchFilterInput filter)
         {
             Dictionary<string, object> dictionary = new Dictionary<string, object>();
@@ -59,6 +60,7 @@ namespace BasePoint.Core.Cqrs.Dapper.Extensions
             return dictionary;
         }
 
+        [Obsolete("Writes the filter text into the SQL (SQL injection). Use the list query providers, which validate it.")]
         public static string GetSqlFilter(this SearchFilterInput filter)
         {
             string filterProperty = filter.FilterProperty;

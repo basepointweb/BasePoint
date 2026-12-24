@@ -12,6 +12,11 @@ namespace BasePoint.Core.Exceptions
         {
         }
 
+        public CommandExecutionException(string message, Exception innerException)
+            : base(message, innerException)
+        {
+        }
+
         public CommandExecutionException(IList<ErrorMessage> errors)
            : base(errors)
         {

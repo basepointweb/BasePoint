@@ -23,7 +23,7 @@ namespace BasePoint.Core.Extensions
 
         public static IEnumerable<Entity> ThrowInvalidInputIfIsHasItems<Entity>(this IEnumerable<Entity> entities, string errorMessage) where Entity : IBaseEntity
         {
-            ResourceNotFoundException.ThrowIf(!entities.IsNullOrEmpty(), errorMessage);
+            InvalidInputException.ThrowIf(!entities.IsNullOrEmpty(), errorMessage);
 
             return entities;
         }
@@ -69,7 +69,7 @@ namespace BasePoint.Core.Extensions
 
         public static Entity ThrowInvalidInputIfDoesNotMatch<Entity>(this Entity entity, Predicate<Entity> match, string errorMessage) where Entity : IBaseEntity
         {
-            InvalidInputException.ThrowIf(match(entity), errorMessage);
+            InvalidInputException.ThrowIf(!match(entity), errorMessage);
 
             return entity;
         }

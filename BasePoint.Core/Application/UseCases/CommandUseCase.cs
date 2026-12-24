@@ -1,5 +1,6 @@
 ﻿using BasePoint.Core.Domain.Entities.Interfaces;
 using BasePoint.Core.Exceptions;
+using BasePoint.Core.Shared;
 using BasePoint.Core.UnitOfWork.Interfaces;
 
 namespace BasePoint.Core.Application.UseCases
@@ -8,7 +9,11 @@ namespace BasePoint.Core.Application.UseCases
     {
         public delegate Task<Entity> QueryMethod<InType, Entity>(InType inputValue);
         protected IUnitOfWork UnitOfWork { get; } = unitOfWork;
-        protected abstract string SaveChangesErrorMessage { get; }
+
+        /// <summary>
+        /// What the caller is told when saving fails without a more specific error. It may be "code;message".
+        /// </summary>
+        protected virtual string SaveChangesErrorMessage => Constants.ErrorMessages.SaveChangesFailed;
 
         protected static async Task ThrowsIfEntityAlreadyExistsAsync<InType, Entity, ExistsExceptionType>(
             QueryMethod<InType, Entity> queryMethod, InType inputValue, string errorMessage)
@@ -54,7 +59,10 @@ namespace BasePoint.Core.Application.UseCases
             {
                 await UnitOfWork.RollbackAsync();
 
-                throw new ExecutionErrorException(result.Message);
+                // A coded error, such as a data integrity violation, says more than the message of the use case.
+                var isSpecific = ErrorMessage.GetErrorCodeFromMessage(result.Message) != Constants.ErrorCodes.DefaultErrorCode;
+
+                throw new ExecutionErrorException(isSpecific ? result.Message : SaveChangesErrorMessage);
             }
         }
     }

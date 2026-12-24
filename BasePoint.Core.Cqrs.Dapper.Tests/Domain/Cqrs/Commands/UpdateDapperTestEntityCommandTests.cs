@@ -158,7 +158,7 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.Domain.Cqrs.CommandProviders.Commands
                 _entity.Object,
                 updateCriteria);
 
-            commandDefinition.CommandText.Should().BeEquivalentTo(expectedUpdateSql);
+            commandDefinition.Value.CommandText.Should().BeEquivalentTo(expectedUpdateSql);
         }
 
         [Fact]
@@ -297,7 +297,8 @@ namespace BasePoint.Core.Cqrs.Dapper.Tests.Domain.Cqrs.CommandProviders.Commands
 
             Func<Task> execute = async () => await _command.ExecuteAsync();
 
-            await execute.Should().ThrowAsync<CommandExecutionException>().WithMessage(Constants.ErrorMessages.DefaultErrorMessage + Constants.StringEnter + "Error Test");
+            (await execute.Should().ThrowAsync<CommandExecutionException>().WithMessage(Constants.ErrorMessages.DefaultErrorMessage))
+                .WithInnerException<Exception>().WithMessage("Error Test");
         }
     }
 }

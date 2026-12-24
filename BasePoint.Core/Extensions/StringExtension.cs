@@ -59,19 +59,7 @@ namespace BasePoint.Core.Extensions
             if (string.IsNullOrWhiteSpace(text))
                 return string.Empty;
 
-            var words = text.Split(Constants.StringSpace);
-
-            var result = string.Empty;
-
-            if (words.Length != Constants.QuantityZero)
-            {
-                var lastWord = words.Last();
-
-                if (lastWord != text.LastWord())
-                    result = lastWord;
-            }
-
-            return result;
+            return text.TrimEnd().Split(Constants.StringSpace).Last();
         }
 
         public static string CapitalizeEachWordFirstLetter(this string text)

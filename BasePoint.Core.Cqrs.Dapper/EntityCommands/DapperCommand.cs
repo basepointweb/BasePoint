@@ -9,6 +9,7 @@ using BasePoint.Core.Shared;
 using Dapper;
 using LinFu.DynamicProxy;
 using System.Data;
+using System.Data.Common;
 using static Dapper.SqlMapper;
 
 namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
@@ -65,10 +66,21 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
             }
             catch (Exception ex)
             {
-                throw new CommandExecutionException(Constants.ErrorMessages.DefaultErrorMessage + Constants.StringEnter + ex.Message);
+                var message = IsIntegrityViolation(ex)
+                    ? Constants.ErrorMessages.DataIntegrityViolation
+                    : Constants.ErrorMessages.DefaultErrorMessage;
+
+                throw new CommandExecutionException(message, ex);
             }
 
             return sucess;
+        }
+
+        // SQLSTATE class 23 covers unique, foreign key and other constraint violations.
+        private static bool IsIntegrityViolation(Exception exception)
+        {
+            return exception is DbException { SqlState: not null } dbException
+                && dbException.SqlState.StartsWith("23", StringComparison.Ordinal);
         }
 
         private CommandDefinition InTransaction(CommandDefinition command)
@@ -152,7 +164,7 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
             return columnDefinitions.FirstOrDefault(c => c.EntityFieldName == key);
         }
 
-        public CommandDefinition CreateAnUpdateCommandFromParameters(
+        public CommandDefinition? CreateAnUpdateCommandFromParameters(
             Dictionary<string, object> entityParameters,
             DapperTableDefinition tableDefinition,
             Dictionary<string, object> filterCriteria)
@@ -181,6 +193,10 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
                         dapperParameters.AddNullable(tableColumnDefinition.DbFieldName, GetParameterValue(entityParameter.Key, entityParameter.Value), size: tableColumnDefinition.Size);
                 }
             }
+
+            // Nothing to save: "Update Table Set Where ..." would be invalid SQL.
+            if (fieldsToUpdate.IsEmpty())
+                return null;
 
             updateScript += fieldsToUpdate + Constants.StringEnter + "Where" + Constants.StringEnter;
 
@@ -248,7 +264,7 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
             return value;
         }
 
-        public CommandDefinition CreateAnUpdateCommandFromEntityUpdatedPropertiesAndIdCriteria(IBaseEntity baseEntity)
+        public CommandDefinition? CreateAnUpdateCommandFromEntityUpdatedPropertiesAndIdCriteria(IBaseEntity baseEntity)
         {
 
             return CreateAnUpdateCommandByEntityUpdatedPropertiesWithCriteria(
@@ -281,7 +297,7 @@ namespace BasePoint.Core.Cqrs.Dapper.EntityCommands
             }
         }
 
-        public CommandDefinition CreateAnUpdateCommandByEntityUpdatedPropertiesWithCriteria(
+        public CommandDefinition? CreateAnUpdateCommandByEntityUpdatedPropertiesWithCriteria(
             IBaseEntity baseEntity,
             Dictionary<string, object> filterCriteria)
         {

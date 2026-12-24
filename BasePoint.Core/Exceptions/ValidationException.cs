@@ -69,7 +69,7 @@ namespace BasePoint.Core.Exceptions
 
         public static void ThrowIfEqualsZero(decimal inputValue, string message)
         {
-            ThrowIf(inputValue < decimal.Zero, message);
+            ThrowIf(inputValue == decimal.Zero, message);
         }
 
         public static void ThrowIfLessThanZero(decimal inputValue, string message)

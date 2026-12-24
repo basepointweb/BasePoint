@@ -23,7 +23,7 @@ namespace BasePoint.Core.Shared
 
             if (message.Contains(Constants.ErrorMessageSeparator))
             {
-                var messageParts = message.Split(Constants.ErrorMessageSeparator);
+                var messageParts = message.Split(Constants.ErrorMessageSeparator, 2); // the text may have separators
 
                 code = messageParts[0];
                 errorMessage = messageParts[1];

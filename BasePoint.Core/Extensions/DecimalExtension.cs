@@ -29,7 +29,7 @@ namespace BasePoint.Core.Extensions
             if (!value1.HasValue || !value2.HasValue)
                 return decimal.Zero;
 
-            return value1.DivideBy(value2.Value, decimalPlaces);
+            return value1.Value.DivideBy(value2.Value, decimalPlaces);
         }
 
         public static decimal DivideBy(this decimal value1, decimal value2, int? decimalPlaces = null)
@@ -143,7 +143,7 @@ namespace BasePoint.Core.Extensions
 
         public static decimal CompoundInterestYearly(this decimal principal, decimal annualRate, int years, int timesCompounded = 12)
         {
-            double compoundFactor = Math.Pow((double)(Constants.AHundredPercent + annualRate) / timesCompounded, timesCompounded * years);
+            double compoundFactor = Math.Pow((double)(Constants.AHundredPercent + annualRate / timesCompounded), timesCompounded * years);
             return principal * (decimal)compoundFactor;
         }
     }
