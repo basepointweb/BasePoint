@@ -81,6 +81,20 @@ namespace BasePoint.Core.Presentation.AspNetCoreApi.BackgroundServices
                 }
             }
 
+            await ProcessPendingAsync();
+        }
+
+        public override async Task StopAsync(CancellationToken cancellationToken)
+        {
+            await base.StopAsync(cancellationToken);
+
+            // Since .NET 10 a stop right after the start cancels ExecuteAsync before it runs.
+            if (ExecuteTask is { IsCanceled: true })
+                await ProcessPendingAsync();
+        }
+
+        private async Task ProcessPendingAsync()
+        {
             if (!ProcessPendingOnStop)
                 return;
 

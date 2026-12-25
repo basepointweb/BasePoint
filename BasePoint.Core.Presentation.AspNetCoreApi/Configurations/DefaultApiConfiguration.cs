@@ -5,7 +5,7 @@ using BasePoint.Core.Presentation.AspNetCoreApi.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.IO.Compression;
 using System.Text.Json.Serialization;
@@ -54,12 +54,14 @@ namespace BasePoint.Core.Presentation.AspNetCoreApi.Configurations
             {
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
-                BearerFormat = "JWT",
-                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+                BearerFormat = "JWT"
             };
 
             options.AddSecurityDefinition("Bearer", scheme);
-            options.AddSecurityRequirement(new OpenApiSecurityRequirement { [scheme] = Array.Empty<string>() });
+            options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+            });
         }
 
         public static WebApplication Configure(WebApplicationBuilder builder)

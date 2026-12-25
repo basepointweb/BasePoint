@@ -93,7 +93,6 @@ namespace BasePoint.Core.Presentation.AspNetCoreApi.Tests
 
             queue.Add("A");
             await queue.StopAsync(CancellationToken.None);
-            await queue.ExecuteTask;
 
             queue.Processed.Should().Equal("A");
         }
